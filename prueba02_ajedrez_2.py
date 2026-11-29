@@ -301,6 +301,75 @@ def ia_nivel_2(tablero):
             mejor_jugada = jugada
 
     return mejor_jugada
+class BotNivelTres:
+    """Bot de Nivel 3 (POO): evalúa su jugada considerando la mejor respuesta rival."""
+
+    def __init__(self, nombre="Radar", analizador=None):
+        self.nombre = nombre
+        self.analizador = analizador if analizador is not None else AnalizadorPosicion(VALOR_PIEZAS)
+
+    def generar_jugadas(self, tablero, turno_ia):
+        jugadas = []
+        for f in range(8):
+            for c in range(8):
+                pieza = tablero[f][c]
+                if turno_ia and es_pieza_negra(pieza):
+                    jugadas.extend(obtener_movimientos_pieza(tablero, f, c, turno_ia=True))
+                elif not turno_ia and es_pieza_blanca(pieza):
+                    jugadas.extend(obtener_movimientos_pieza(tablero, f, c, turno_ia=False))
+        return jugadas
+
+    def mejor_respuesta_rival(self, tablero_tras_ia):
+        """Simula las jugadas blancas y devuelve el peor escenario (menor puntaje) para Negras."""
+        respuestas_blancas = self.generar_jugadas(tablero_tras_ia, turno_ia=False)
+        if not respuestas_blancas:
+            return self.analizador.evaluar_para_negras(tablero_tras_ia)
+
+        peor_puntaje_para_negras = float("inf")
+        # Ordenamos primero capturas para revisar las amenazas más fuertes rápido
+        respuestas_ordenadas = sorted(
+            respuestas_blancas,
+            key=lambda m: self.analizador.valores.get(tablero_tras_ia[m[2]][m[3]].lower(), 0)
+            if tablero_tras_ia[m[2]][m[3]] != "."
+            else 0,
+            reverse=True,
+        )
+
+        # Limitamos a las 12 respuestas más prometedoras para que responda rápido en consola
+        for jugada_blanca in respuestas_ordenadas[:12]:
+            simulado_rival = copiar_tablero(tablero_tras_ia)
+            ejecutar_movimiento(simulado_rival, jugada_blanca)
+            puntaje = self.analizador.evaluar_para_negras(simulado_rival)
+            if puntaje < peor_puntaje_para_negras:
+                peor_puntaje_para_negras = puntaje
+
+        return peor_puntaje_para_negras
+
+    def elegir_jugada(self, tablero):
+        jugadas_ia = self.generar_jugadas(tablero, turno_ia=True)
+        if not jugadas_ia:
+            return None
+
+        mejor_jugada = None
+        mejor_puntaje = float("-inf")
+
+        for jugada in jugadas_ia:
+            simulado_ia = copiar_tablero(tablero)
+            ejecutar_movimiento(simulado_ia, jugada)
+
+            puntaje = self.mejor_respuesta_rival(simulado_ia) + random.uniform(0.0, 0.15)
+            if puntaje > mejor_puntaje:
+                mejor_puntaje = puntaje
+                mejor_jugada = jugada
+
+        return mejor_jugada
+
+
+def ia_nivel_3(tablero):
+    """Función adaptadora para conectar BotNivelTres al sistema de bots."""
+    bot = BotNivelTres(nombre="Radar")
+    return bot.elegir_jugada(tablero)
+
 
 
 BOTS_DISPONIBLES = {
@@ -315,6 +384,12 @@ BOTS_DISPONIBLES = {
         "nivel": "Nivel 2 (Táctico / Posicional)",
         "descripcion": "Busca capturas valiosas, da jaque y cuida sus piezas.",
         "funcion": ia_nivel_2,
+    },
+    "3": {
+        "nombre": "Radar",
+        "nivel": "Nivel 3 (POO / Anticipación)",
+        "descripcion": "Evalúa el tablero y anticipa la mejor respuesta del rival.",
+        "funcion": ia_nivel_3,
     },
 }
 
