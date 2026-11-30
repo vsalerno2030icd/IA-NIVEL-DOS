@@ -1,5 +1,19 @@
-import random
+"""Versión de prueba integrada a partir de prueba02_ajedrez_2.py del equipo.
+Ejecutar con Python 3. movimientos_piezas.py debe estar en la misma carpeta.
+"""
 
+from movimientos_piezas import (
+    buscar_rey,
+    casilla_atacada,
+    copiar_tablero,
+    ejecutar_movimiento,
+    es_aliada,
+    es_enemiga,
+    obtener_movimientos_pieza,
+    piezas_amenazando_rey,
+)
+
+import random
 
 
 def crear_tablero():
@@ -20,81 +34,6 @@ def imprimir_tablero(tablero):
         print(f"{idx} " + " ".join(fila))
     print()
 
-def es_aliada(pieza, turno_ia):
-    if pieza == ".":
-        return False
-    return pieza.islower() if turno_ia else pieza.isupper() 
-
-def es_enemiga(pieza, turno_ia):
-    if pieza == ".":
-        return False
-    return pieza.isupper() if turno_ia else pieza.islower()
-
-def obtener_movimientos_pieza(tablero, f, c, turno_ia=True):
-    pieza = tablero[f][c].lower()
-    movs = []
-    
-    # 1. PEÓN
-    if pieza == "p":
-        dir_f = 1 if turno_ia else -1
-        fila_inicio = 1 if turno_ia else 6
-        # Avance simple
-        if 0 <= f + dir_f < 8 and tablero[f + dir_f][c] == ".":
-            movs.append((f, c, f + dir_f, c))
-            # Regla especial: Avance doble desde el inicio
-            if f == fila_inicio and tablero[f + 2 * dir_f][c] == ".":
-                movs.append((f, c, f + 2 * dir_f, c))
-        # Capturas diagonales
-        for dc in [-1, 1]:
-            if 0 <= f + dir_f < 8 and 0 <= c + dc < 8:
-                if es_enemiga(tablero[f + dir_f][c + dc], turno_ia):
-                    movs.append((f, c, f + dir_f, c + dc))
-
-    # 2. CABALLO
-    elif pieza == "c":
-        saltos = [(-2,-1), (-2,1), (-1,-2), (-1,2), (1,-2), (1,2), (2,-1), (2,1)]
-        for df, dc in saltos:
-            nf, nc = f + df, c + dc
-            if 0 <= nf < 8 and 0 <= nc < 8 and not es_aliada(tablero[nf][nc], turno_ia):
-                movs.append((f, c, nf, nc))
-
-    # 3. REY
-    elif pieza == "r":
-        for df in [-1, 0, 1]:
-            for dc in [-1, 0, 1]:
-                if df == 0 and dc == 0: continue
-                nf, nc = f + df, c + dc
-                if 0 <= nf < 8 and 0 <= nc < 8 and not es_aliada(tablero[nf][nc], turno_ia):
-                    movs.append((f, c, nf, nc))
-
-    # 4. TORRE, ALFIL Y DAMA (Deslizamiento)
-    elif pieza in ["t", "a", "d"]:
-        direcciones = []
-        if pieza in ["t", "d"]: direcciones.extend([(-1,0), (1,0), (0,-1), (0,1)])
-        if pieza in ["a", "d"]: direcciones.extend([(-1,-1), (-1,1), (1,-1), (1,1)])
-        
-        for df, dc in direcciones:
-            nf, nc = f + df, c + dc
-            while 0 <= nf < 8 and 0 <= nc < 8:
-                if tablero[nf][nc] == ".":
-                    movs.append((f, c, nf, nc))
-                elif es_enemiga(tablero[nf][nc], turno_ia):
-                    movs.append((f, c, nf, nc))
-                    break
-                else:
-                    break
-                nf += df
-                nc += dc
-    return movs
-
-def ejecutar_movimiento(tablero, jugada):
-    f_ori, c_ori, f_des, c_des = jugada
-    pieza = tablero[f_ori][c_ori]
-    # Regla especial: Coronación automática a Dama
-    if pieza == "p" and f_des == 7: pieza = "d"
-    if pieza == "P" and f_des == 0: pieza = "D"
-    tablero[f_des][c_des] = pieza
-    tablero[f_ori][c_ori] = "."
 
 def ia_nivel_1(tablero):
     #Se guardaran todas las jigadas posibles en formato (f_ori,c_ori, f_des,c_des)
@@ -144,12 +83,12 @@ NOMBRES_CANONICOS = {
 }
 
 NOMBRES_PIEZAS = {
-    "p": "peon", "peon": "p", "peón": "p",
-    "t": "torre", "torre": "t",
-    "c": "caballo", "caballo": "c",
-    "a": "alfil", "alfil": "a",
-    "d": "dama", "dama": "d", "reina": "d",
-    "r": "rey", "rey": "r",
+    "p": "p", "peon": "p", "peón": "p",
+    "t": "t", "torre": "t",
+    "c": "c", "caballo": "c",
+    "a": "a", "alfil": "a",
+    "d": "d", "dama": "d", "reina": "d",
+    "r": "r", "rey": "r",
 }
 
 CONECTORES_ENTRADA = {"al", "en", "hacia"}
@@ -166,10 +105,6 @@ def es_pieza_negra(pieza):
 
 def nombre_pieza_por_codigo(codigo):
     return NOMBRES_CANONICOS.get(codigo, codigo)
-
-
-def copiar_tablero(tablero):
-    return [fila[:] for fila in tablero]
 
 
 def coord_a_notacion(fila, col):
@@ -212,52 +147,8 @@ def imprimir_tablero_ajedrez(tablero):
     print("  Blancas: ♔ ♕ ♖ ♗ ♘ ♙  |  Negras: ♚ ♛ ♜ ♝ ♞ ♟\n")
 
 
-def buscar_rey(tablero, bando_objetivo):
-    """Devuelve (fila, col) del rey de 'blancas' o 'negras', o None si no está."""
-    objetivo = "R" if bando_objetivo == "blancas" else "r"
-    for f in range(8):
-        for c in range(8):
-            if tablero[f][c] == objetivo:
-                return (f, c)
-    return None
-
-
-def piezas_amenazando_rey(tablero, bando_rey):
-    """Devuelve una lista de tuplas (pieza, fila, col) que atacan al rey indicado."""
-    pos_rey = buscar_rey(tablero, bando_rey)
-    if pos_rey is None:
-        return []
-
-    f_rey, c_rey = pos_rey
-    atacantes_son_negras = bando_rey == "blancas"
-    amenazas = []
-
-    for f in range(8):
-        for c in range(8):
-            pieza = tablero[f][c]
-            if atacantes_son_negras and es_pieza_negra(pieza):
-                movs = obtener_movimientos_pieza(tablero, f, c, turno_ia=True)
-            elif not atacantes_son_negras and es_pieza_blanca(pieza):
-                movs = obtener_movimientos_pieza(tablero, f, c, turno_ia=False)
-            else:
-                continue
-
-            if any(f_des == f_rey and c_des == c_rey for _, _, f_des, c_des in movs):
-                amenazas.append((pieza, f, c))
-
-    return amenazas
-
-
 def casilla_atacada_por_blancas(tablero, f_obj, c_obj):
-    """Devuelve True si alguna pieza blanca amenaza la casilla (f_obj, c_obj)."""
-    for f in range(8):
-        for c in range(8):
-            pieza = tablero[f][c]
-            if es_pieza_blanca(pieza):
-                movs = obtener_movimientos_pieza(tablero, f, c, turno_ia=False)
-                if any(f_des == f_obj and c_des == c_obj for _, _, f_des, c_des in movs):
-                    return True
-    return False
+    return casilla_atacada(tablero, f_obj, c_obj, turno_ia=False)
 
 
 def ia_nivel_2(tablero):
@@ -320,22 +211,12 @@ BOTS_DISPONIBLES = {
 
 
 def tiene_movimiento_para_salir_de_jaque(tablero, bando_rey):
-    """Devuelve True si el bando indicado tiene al menos una jugada que deje a su rey a salvo."""
-    es_negra = bando_rey == "negras"
-    for f in range(8):
-        for c in range(8):
-            pieza = tablero[f][c]
-            if es_negra and es_pieza_negra(pieza):
-                movs = obtener_movimientos_pieza(tablero, f, c, turno_ia=True)
-            elif not es_negra and es_pieza_blanca(pieza):
-                movs = obtener_movimientos_pieza(tablero, f, c, turno_ia=False)
-            else:
-                continue
-
-            for jugada in movs:
-                simulado = copiar_tablero(tablero)
-                ejecutar_movimiento(simulado, jugada)
-                if not piezas_amenazando_rey(simulado, bando_rey):
+    turno_ia = bando_rey == "negras"
+    for fila in range(8):
+        for columna in range(8):
+            if es_aliada(tablero[fila][columna], turno_ia):
+                movimientos = obtener_movimientos_pieza(tablero, fila, columna, turno_ia)
+                if len(movimientos) > 0:
                     return True
     return False
 
@@ -385,12 +266,10 @@ def evaluar_estado_turno(tablero, turno_ia_siguiente, modo, bot):
 
 
 def aplicar_y_reportar_jugada(tablero, jugada, autor):
-    """Ejecuta una jugada, informa capturas y devuelve True si se capturó un rey."""
+    """Ejecuta una jugada ya validada e informa el movimiento y la captura."""
     f_ori, c_ori, f_des, c_des = jugada
     pieza_movida = tablero[f_ori][c_ori]
     pieza_capturada = tablero[f_des][c_des]
-    rey_capturado = pieza_capturada.lower() == "r"
-
     ejecutar_movimiento(tablero, jugada)
 
     origen_txt = coord_a_notacion(f_ori, c_ori)
@@ -403,12 +282,14 @@ def aplicar_y_reportar_jugada(tablero, jugada, autor):
         signo_capturada = signo_de_pieza(pieza_capturada)
         print(
             f"{autor} movió {signo_movida} ({nombre_movida}) de {origen_txt} a {destino_txt} "
-            f"y ¡capturó {signo_capturada} ({nombre_capturada})!\n"
+            f"y capturó {signo_capturada} ({nombre_capturada}).\n"
         )
     else:
         print(f"{autor} movió {signo_movida} ({nombre_movida}) de {origen_txt} a {destino_txt}.\n")
 
-    return rey_capturado
+    pieza_final = tablero[f_des][c_des]
+    if pieza_movida.lower() == "p" and pieza_final.lower() == "d":
+        print("El peón llegó al otro extremo y se convirtió en dama.\n")
 
 
 def resolver_jugada_ajedrez(tablero, turno_ia, texto):
@@ -515,7 +396,7 @@ def seleccionar_bot():
 
 def jugar_partida(modo, bot=None):
     tablero = crear_tablero()
-    turno_ia = False  # False = Blancas (♔), True = Negras (♚)
+    turno_ia = False  # False = blancas; True = negras.
 
     if modo == "pvp":
         print("\n--- Modo: Jugador contra Jugador ---")
@@ -527,18 +408,17 @@ def jugar_partida(modo, bot=None):
 
     while True:
         imprimir_tablero_ajedrez(tablero)
+        # Se comprueba el final antes de pedir otra jugada, también para los bots.
+        if evaluar_estado_turno(tablero, turno_ia, modo, bot):
+            break
 
         if turno_ia and modo == "bot":
             print(f"Turno de {bot['nombre']}...")
             jugada = bot["funcion"](tablero)
             if jugada is None:
-                print(f"{bot['nombre']} no tiene movimientos disponibles. ¡Ganaste!\n")
+                print("El bot no devolvió una jugada. Se detuvo la partida.\n")
                 break
-            rey_capturado = aplicar_y_reportar_jugada(tablero, jugada, bot["nombre"])
-            if rey_capturado:
-                imprimir_tablero_ajedrez(tablero)
-                print(f"¡Fin de la partida! {bot['nombre']} capturó tu rey.\n")
-                break
+            aplicar_y_reportar_jugada(tablero, jugada, bot["nombre"])
         else:
             jugada = pedir_jugada_humano(tablero, turno_ia)
             if jugada == "salir":
@@ -547,16 +427,9 @@ def jugar_partida(modo, bot=None):
             autor = "Negras" if turno_ia else "Blancas"
             if modo == "bot":
                 autor = "Tú"
-            rey_capturado = aplicar_y_reportar_jugada(tablero, jugada, autor)
-            if rey_capturado:
-                imprimir_tablero_ajedrez(tablero)
-                print(f"¡Fin de la partida! {autor} capturó el rey rival.\n")
-                break
+            aplicar_y_reportar_jugada(tablero, jugada, autor)
 
         turno_ia = not turno_ia
-        if evaluar_estado_turno(tablero, turno_ia, modo, bot):
-            imprimir_tablero_ajedrez(tablero)
-            break
 
 
 def mostrar_menu():
